@@ -1,0 +1,75 @@
+server:
+  port: 8080
+  shutdown: graceful
+
+spring:
+  application:
+    name: mall-gateway
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+    gateway:
+      discovery:
+        locator:
+          enabled: false
+      httpclient:
+        connect-timeout: 3000
+        response-timeout: 10s
+      default-filters:
+        - RemoveRequestHeader=Authorization
+      routes:
+        - id: mall-auth
+          uri: lb://mall-auth
+          predicates:
+            - Path=/api/auth/**
+        - id: mall-user
+          uri: lb://mall-user
+          predicates:
+            - Path=/api/users/**
+        - id: mall-product
+          uri: lb://mall-product
+          predicates:
+            - Path=/api/products/**
+        - id: mall-cart
+          uri: lb://mall-cart
+          predicates:
+            - Path=/api/cart/**
+        - id: mall-order
+          uri: lb://mall-order
+          predicates:
+            - Path=/api/orders/**
+        - id: mall-inventory
+          uri: lb://mall-inventory
+          predicates:
+            - Path=/api/inventory/**
+        - id: mall-payment
+          uri: lb://mall-payment
+          predicates:
+            - Path=/api/payments/**
+      globalcors:
+        add-to-simple-url-handler-mapping: true
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: "${CORS_ORIGINS:*}"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+            exposedHeaders: "X-Trace-Id"
+            allowCredentials: true
+            maxAge: 3600
+
+mall:
+  jwt:
+    secret: ${JWT_SECRET:mall-cloud-jwt-secret-key-please-change-in-prod-2026}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+
+logging:
+  pattern:
+    level: "%5p [%X{traceId:-}]"
+  level:
+    org.springframework.cloud.gateway: info
